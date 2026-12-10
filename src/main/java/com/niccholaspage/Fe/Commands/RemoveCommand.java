@@ -24,7 +24,7 @@ public class RemoveCommand extends SubCommand
 		if(account != null)
 		{
 			plugin.api.removeAccount(account);
-			Phrases.ACCOUNT_REMOVED.sendWithPrefix(sender, Phrases.PRIMARY_COLOR.parse() + name + Phrases.SECONDARY_COLOR.parse());
+			Phrases.ACCOUNT_REMOVED.sendWithPrefix(sender, Phrases.PRIMARY_COLOR.tag() + name + Phrases.SECONDARY_COLOR.tag());
 		} else
 			Phrases.ACCOUNT_DOES_NOT_EXIST.sendWithPrefix(sender);
 		return true;

@@ -3,6 +3,7 @@ package com.niccholaspage.Fe.Databases;
 import com.niccholaspage.Fe.API.Account;
 import com.niccholaspage.Fe.Fe;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -18,8 +19,10 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 	protected String columnAccountsUser  = "name";
 	protected String columnAccountsUUID  = "uuid";
 	protected String columnAccountsMoney = "money";
-	private Connection connection;
+	protected Connection connection;
 	protected abstract Connection getNewConnection();
+	protected abstract PreparedStatement getSaveStatement(Account account) throws SQLException;
+
 	public DatabaseSQL(Fe plugin, boolean supportsModification)
 	{
 		super(plugin);
@@ -66,7 +69,7 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 		} catch(SQLException ex) {
 			System.err.println(ex);
 		}
-		return new ArrayList(accounts.values());
+		return new ArrayList<>(accounts.values());
 	}
 	private Account fromResultSet(ResultSet set) throws SQLException
 	{
@@ -81,14 +84,13 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 			accounts.put(uuid, account);
 		return account;
 	}
-	protected abstract String getSaveAccountQuery(Account account);
 	@Override
 	public void saveAccount(Account account)
 	{
 		checkConnection();
-		try
+		try(PreparedStatement ps = getSaveStatement(account))
 		{
-			query(getSaveAccountQuery(account));
+			ps.executeUpdate();
 		} catch(SQLException ex) {
 			System.err.println(ex);
 		}
@@ -99,22 +101,29 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 		checkConnection();
 		final UUID uuid = account.getUUID();
 		final String query = uuid != null
-			? "SELECT * FROM `" + tableAccounts + "` WHERE `" + columnAccountsUUID + "` = '" + uuid.toString()   + "';"
-			: "SELECT * FROM `" + tableAccounts + "` WHERE `" + columnAccountsUser + "` = '" + account.getName() + "';";
-		try(ResultSet set = connection.createStatement().executeQuery(query))
+			? "SELECT * FROM `" + tableAccounts + "` WHERE `" + columnAccountsUUID + "` = ?;"
+			: "SELECT * FROM `" + tableAccounts + "` WHERE `" + columnAccountsUser + "` = ?;";
+		try(PreparedStatement ps = connection.prepareStatement(query))
 		{
-			if(set.next())
+			if(uuid != null)
+				ps.setString(1, uuid.toString());
+			else
+				ps.setString(1, account.getName());
+			try(ResultSet set = ps.executeQuery())
 			{
-				final AccountInt internal = (AccountInt)account;
-				final String dbuuid = set.getString(columnAccountsUUID);
-				final String dbname = set.getString(columnAccountsUser);
-				internal.uuid  = dbuuid != null ? UUID.fromString(dbuuid) : internal.uuid;
-				internal.name  = dbname != null ? dbname : internal.name;
-				internal.money = set.getDouble(columnAccountsMoney);
-				if(internal.name != null && !"".equals(internal.name))
-					accounts.put(dbname, account);
-				if(internal.uuid != null)
-					accounts.put(internal.uuid.toString(), account);
+				if(set.next())
+				{
+					final AccountInt internal = (AccountInt)account;
+					final String dbuuid = set.getString(columnAccountsUUID);
+					final String dbname = set.getString(columnAccountsUser);
+					internal.uuid  = dbuuid != null ? UUID.fromString(dbuuid) : internal.uuid;
+					internal.name  = dbname != null ? dbname : internal.name;
+					internal.money = set.getDouble(columnAccountsMoney);
+					if(internal.name != null && !"".equals(internal.name))
+						accounts.put(internal.name, account);
+					if(internal.uuid != null)
+						accounts.put(internal.uuid.toString(), account);
+				}
 			}
 		} catch(SQLException ex) {
 			System.err.println(ex);
@@ -125,11 +134,17 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 	{
 		super.removeAccount(account);
 		checkConnection();
-		try
+		final UUID uuid = account.getUUID();
+		final String query = uuid != null
+			? "DELETE FROM `" + tableAccounts + "` WHERE `" + columnAccountsUUID + "` = ?;"
+			: "DELETE FROM `" + tableAccounts + "` WHERE `" + columnAccountsUser + "` = ?;";
+		try(PreparedStatement ps = connection.prepareStatement(query))
 		{
-			query(account.getUUID() != null
-				? "DELETE FROM `" + tableAccounts + "` WHERE `" + columnAccountsUUID + "` = '" + account.getUUID().toString() + "';"
-				: "DELETE FROM `" + tableAccounts + "` WHERE `" + columnAccountsUser + "` = '" + account.getName() + "';");
+			if(uuid != null)
+				ps.setString(1, uuid.toString());
+			else
+				ps.setString(1, account.getName());
+			ps.executeUpdate();
 		} catch(SQLException ex) {
 			System.err.println(ex);
 		}
@@ -138,9 +153,11 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 	public void cleanAccountsWithDefaultHoldings()
 	{
 		checkConnection();
-		try
+		final String query = "DELETE FROM `" + tableAccounts + "` WHERE `" + columnAccountsMoney + "` = ?;";
+		try(PreparedStatement ps = connection.prepareStatement(query))
 		{
-			query("DELETE FROM `" + tableAccounts + "` WHERE `" + columnAccountsMoney + "` = '" + plugin.api.getDefaultHoldings() + "';");
+			ps.setDouble(1, plugin.api.getDefaultHoldings());
+			ps.executeUpdate();
 		} catch(SQLException ex) {
 			System.err.println(ex);
 		}
@@ -156,6 +173,7 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 			System.err.println(ex);
 		}
 	}
+
 	protected void setAccountTable(String accountsName)
 	{
 		this.tableAccounts = accountsName;
@@ -195,32 +213,32 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 				}
 				query("CREATE TABLE IF NOT EXISTS `" + tableAccounts + "` (`" + columnAccountsUser + "` VARCHAR(16) NOT NULL, `" + columnAccountsUUID + "` CHAR(36), `" + columnAccountsMoney + "` DOUBLE NOT NULL);");
 				query("CREATE TABLE IF NOT EXISTS `" + tableVersion  + "` (`version` INT NOT NULL);");
-				// Add `id` column
-				try
+				if(supportsModification)
 				{
-					query("ALTER TABLE `" + tableAccounts + "` ADD COLUMN `id` INT UNSIGNED NOT NULL AUTO_INCREMENT FIRST, ADD PRIMARY KEY (`id`), ADD UNIQUE INDEX `id_UNIQUE` (`id` ASC);");
-				} catch(SQLException ex) {
-					// `id` already exists?
-					if(!ex.getMessage().contains("already exists"))
-						System.err.println(ex);
-				}
-				// Add UNIQUE KEY for UUID
-				try
-				{
-					query("ALTER TABLE `" + tableAccounts + "` ADD UNIQUE INDEX `uuid_UNIQUE` (`" + columnAccountsUUID + "` ASC);");
-				} catch(SQLException ex) {
-					// `uuid_UNIQUE` already exists?
-					if(!ex.getMessage().contains("already exists"))
-						System.err.println(ex);
-				}
-				// Add UNIQUE KEY for nickname
-				try
-				{
-					query("ALTER TABLE `" + tableAccounts + "` ADD UNIQUE INDEX `name_UNIQUE` (`" + columnAccountsUser + "` ASC);");
-				} catch(SQLException ex) {
-					// `name_UNIQUE` already exists?
-					if(!ex.getMessage().contains("already exists"))
-						System.err.println(ex);
+					// Add `id` column
+					try
+					{
+						query("ALTER TABLE `" + tableAccounts + "` ADD COLUMN `id` INT UNSIGNED NOT NULL AUTO_INCREMENT FIRST, ADD PRIMARY KEY (`id`), ADD UNIQUE INDEX `id_UNIQUE` (`id` ASC);");
+					} catch(SQLException ex) {
+						if(!ex.getMessage().contains("already exists"))
+							System.err.println(ex);
+					}
+					// Add UNIQUE KEY for UUID
+					try
+					{
+						query("ALTER TABLE `" + tableAccounts + "` ADD UNIQUE INDEX `uuid_UNIQUE` (`" + columnAccountsUUID + "` ASC);");
+					} catch(SQLException ex) {
+						if(!ex.getMessage().contains("already exists"))
+							System.err.println(ex);
+					}
+					// Add UNIQUE KEY for nickname
+					try
+					{
+						query("ALTER TABLE `" + tableAccounts + "` ADD UNIQUE INDEX `name_UNIQUE` (`" + columnAccountsUser + "` ASC);");
+					} catch(SQLException ex) {
+						if(!ex.getMessage().contains("already exists"))
+							System.err.println(ex);
+					}
 				}
 				if(newDatabase)
 				{
@@ -273,7 +291,11 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 		try
 		{
 			query("DELETE FROM `" + tableVersion + "`;");
-			query("INSERT INTO `" + tableVersion + "` (`version`) VALUES ('" + version + "');");
+			try(PreparedStatement ps = connection.prepareStatement("INSERT INTO `" + tableVersion + "` (`version`) VALUES (?);"))
+			{
+				ps.setInt(1, version);
+				ps.executeUpdate();
+			}
 		} catch(SQLException ex) {
 			System.err.println(ex);
 		}

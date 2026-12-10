@@ -36,6 +36,11 @@ public class SendCommand extends SubCommand
 			return true;
 		}
 		Account account = plugin.api.getAccount(sender.getName());
+		if(account == null)
+		{
+			Phrases.YOUR_ACCOUNT_DOES_NOT_EXIST.sendWithPrefix(sender);
+			return true;
+		}
 		if(!account.has(money))
 		{
 			Phrases.NOT_ENOUGH_MONEY.sendWithPrefix(sender);

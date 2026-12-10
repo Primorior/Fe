@@ -37,8 +37,7 @@ public class BalanceCommand extends SubCommand
 				Phrases.YOUR_ACCOUNT_DOES_NOT_EXIST.sendWithPrefix(sender);
 				return true;
 			}
-			Phrases.YOU_HAVE.sendWithPrefix(sender, plugin.api.format(account));
-		}
+			Phrases.YOU_HAVE.sendWithPrefix(sender, plugin.api.format(account));		}
 		return true;
 	}
 }

@@ -20,10 +20,10 @@ public class HelpCommand extends SubCommand
 	@Override
 	public boolean onCommand(CommandSender sender, Command cmd, String commandLabel, String[] args)
 	{
-		sender.sendMessage(plugin.getEqualMessage(Phrases.HELP.parse(), 10));
-		String operatorColor = Phrases.TERTIARY_COLOR.parse();
-		String textColor = Phrases.SECONDARY_COLOR.parse();
-		sender.sendMessage(textColor + Phrases.HELP_ARGUMENTS.parse(operatorColor + "[]" + textColor, operatorColor + "()" + textColor));
+		sender.sendMessage(plugin.mm(plugin.getEqualMessage(Phrases.HELP.plain(), 10)));
+		String operatorColor = Phrases.TERTIARY_COLOR.tag();
+		String textColor = Phrases.SECONDARY_COLOR.tag();
+		sender.sendMessage(plugin.mm(textColor + Phrases.HELP_ARGUMENTS.plain(operatorColor + "[]" + textColor, operatorColor + "()" + textColor)));
 		for(SubCommand subcmd : this.command.getCommands())
 		{
 			if(subcmd.getName().equalsIgnoreCase(getName()))
@@ -32,9 +32,9 @@ public class HelpCommand extends SubCommand
 				continue;
 			if(!(sender instanceof Player) && subcmd.getCommandType() == CommandType.PLAYER)
 				continue;
-			sender.sendMessage(this.command.parse(commandLabel, subcmd) + textColor + " - " + subcmd.getDescription().parse());
+			sender.sendMessage(plugin.mm(this.command.parse(commandLabel, subcmd) + textColor + " - " + subcmd.getDescription().plain()));
 		}
-		sender.sendMessage(plugin.getEndEqualMessage(27));
+		sender.sendMessage(plugin.mm(plugin.getEndEqualMessage(27)));
 		return true;
 	}
 }

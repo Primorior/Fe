@@ -6,9 +6,11 @@ import com.niccholaspage.Fe.API.FeAPI;
 import com.niccholaspage.Fe.Databases.MySQLDB;
 import com.niccholaspage.Fe.Databases.SQLiteDB;
 import java.io.File;
-import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.ServicePriority;
@@ -16,6 +18,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public class Fe extends JavaPlugin
 {
+	private static final MiniMessage MINI = MiniMessage.miniMessage();
 	public  final FeAPI api = new FeAPI(this);
 	public  final FeSettings settings = new FeSettings(this);
 	private final FeListener listener = new FeListener(this);
@@ -53,7 +56,7 @@ public class Fe extends JavaPlugin
 		if(api.isAutoClean())
 		{
 			api.clean();
-			log(Phrases.ACCOUNT_CLEANED);
+			log(Phrases.ACCOUNT_CLEANED.parse());
 		}
 	}
 	private boolean setupDatabase()
@@ -68,14 +71,13 @@ public class Fe extends JavaPlugin
 			}
 		if(database == null)
 		{
-			log(Phrases.DATABASE_TYPE_DOES_NOT_EXIST);
+			log(Phrases.DATABASE_TYPE_DOES_NOT_EXIST.plain());
 			return false;
 		}
 		log("Using " + database.getName());
 		if(!database.initialize())
 		{
-			log(Phrases.DATABASE_FAILURE_DISABLE);
-			setEnabled(false);
+			log(Phrases.DATABASE_FAILURE_DISABLE.plain());
 			return false;
 		}
 		return true;
@@ -111,6 +113,11 @@ public class Fe extends JavaPlugin
 	{
 		getLogger().info(message);
 	}
+	/** Loggt eine Message-Komponente als reinen Text (ohne Farb-Tags) ins Log. */
+	public void log(Component component)
+	{
+		getLogger().info(PlainTextComponentSerializer.plainText().serialize(component));
+	}
 	public void log(Phrases phrase, String... args)
 	{
 		log(phrase.parse(args));
@@ -130,10 +137,15 @@ public class Fe extends JavaPlugin
 		}
 		return account;
 	}
+	/** Hilfsmethode: rohen MiniMessage-String in eine Chat-Komponente umwandeln. */
+	public Component mm(String raw)
+	{
+		return MINI.deserialize(raw);
+	}
 	public String getMessagePrefix()
 	{
-		String third = Phrases.TERTIARY_COLOR.parse();
-		return third + "[" + Phrases.PRIMARY_COLOR.parse() + "$1" + third + "] " + Phrases.SECONDARY_COLOR.parse();
+		String third = Phrases.TERTIARY_COLOR.tag();
+		return third + "[" + Phrases.PRIMARY_COLOR.tag() + "$1" + third + "] " + Phrases.SECONDARY_COLOR.tag();
 	}
 	public String getEqualMessage(String inBetween, int length)
 	{
@@ -143,14 +155,14 @@ public class Fe extends JavaPlugin
 	{
 		String equals = getEndEqualMessage(length);
 		String end = getEndEqualMessage(length2);
-		String third = Phrases.TERTIARY_COLOR.parse();
-		return equals + third + "[" + Phrases.PRIMARY_COLOR.parse() + inBetween + third + "]" + end;
+		String third = Phrases.TERTIARY_COLOR.tag();
+		return equals + third + "[" + Phrases.PRIMARY_COLOR.tag() + inBetween + third + "]" + end;
 	}
 	public String getEndEqualMessage(int length)
 	{
-		String message = Phrases.SECONDARY_COLOR.parse() + "";
+		StringBuilder message = new StringBuilder(Phrases.SECONDARY_COLOR.tag());
 		for(int i = 0; i < length; i ++)
-			message += "=";
-		return message;
+			message.append("=");
+		return message.toString();
 	}
 }

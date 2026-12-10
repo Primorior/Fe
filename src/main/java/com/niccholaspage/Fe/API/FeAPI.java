@@ -135,8 +135,7 @@ public class FeAPI
 				suffix += getCurrencyMajorMultiple();
 		if(suffix.equalsIgnoreCase(" "))
 			suffix = "";
-		return Phrases.SECONDARY_COLOR.parse() + getCurrencyPrefix() + Phrases.PRIMARY_COLOR.parse() + formatValue(amount) + Phrases.SECONDARY_COLOR.parse() + suffix;
-	}
+			return Phrases.SECONDARY_COLOR.tag() + getCurrencyPrefix() + Phrases.PRIMARY_COLOR.tag() + formatValue(amount) + Phrases.SECONDARY_COLOR.tag() + suffix;	}
 	public double getMoneyRounded(double amount)
 	{
 		DecimalFormat twoDForm = new DecimalFormat("#.##");

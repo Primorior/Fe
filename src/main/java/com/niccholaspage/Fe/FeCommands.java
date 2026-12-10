@@ -112,11 +112,12 @@ public class FeCommands implements CommandExecutor
 			Phrases.TRY_COMMAND.sendWithPrefix(sender, parse(commandLabel, command));
 		return true;
 	}
+	/** Baut die Usage-Zeile als rohen MiniMessage-String. */
 	public String parse(String label, SubCommand command)
 	{
-		String commandColor = Phrases.PRIMARY_COLOR.parse();
-		String operatorsColor = Phrases.PRIMARY_COLOR.parse();
-		String argumentColor = Phrases.ARGUMENT_COLOR.parse();
+		String commandColor    = Phrases.PRIMARY_COLOR.tag();
+		String operatorsColor  = Phrases.PRIMARY_COLOR.tag();
+		String argumentColor   = Phrases.ARGUMENT_COLOR.tag();
 		StringBuilder builder = new StringBuilder(commandColor).append("/").append(label);
 		if(!command.getFirstName().equalsIgnoreCase("balance"))
 			builder.append(" ").append(command.getFirstName()).append(" ");

@@ -5,7 +5,7 @@ import com.niccholaspage.Fe.API.Database;
 import com.niccholaspage.Fe.Fe;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -16,7 +16,7 @@ import org.bukkit.configuration.ConfigurationSection;
 public abstract class DatabaseGeneric implements Database
 {
 	protected final Fe plugin;
-	protected final Map<String, Account> accounts = new HashMap<>();
+	protected final Map<String, Account> accounts = new ConcurrentHashMap<>();
 	public DatabaseGeneric(Fe plugin)
 	{
 		this.plugin = plugin;
@@ -34,7 +34,8 @@ public abstract class DatabaseGeneric implements Database
 	@Override
 	public void onRenameAccount(Account account, String oldName, String newName)
 	{
-		accounts.remove(oldName);
+		if(oldName != null)
+			accounts.remove(oldName);
 		if(newName != null && !"".equals(newName))
 			accounts.put(newName, account);
 	}

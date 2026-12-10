@@ -1,7 +1,8 @@
 package com.niccholaspage.Fe;
 
 import java.io.File;
-import org.bukkit.ChatColor;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -10,7 +11,7 @@ public enum Phrases
 	DATABASE_TYPE_DOES_NOT_EXIST("That database type doesn't exist."),
 	DATABASE_FAILURE_DISABLE    ("Database initialization has failed, disabling Fe."),
 	COMMAND_NEEDS_ARGUMENTS     ("That command needs arguments."),
-	COMMAND_NOT_CONSOLE         ("The command '$1' cannot be used in the console."),
+	COMMAND_NOT_CONSOLE         ("The command '<gold>$1</gold>' cannot be used in the console."),
 	NO_PERMISSION_FOR_COMMAND   ("Sorry, you do not have permission to use that command."),
 	ACCOUNT_HAS                 ("$1 has $2"),
 	YOU_HAVE                    ("You have $1"),
@@ -23,7 +24,7 @@ public enum Phrases
 	CONFIG_RELOADED             ("The config has been reloaded."),
 	DATABASE_MIGRATED           ("Database has been migrated."),
 	DATABASE_THE_SAME           ("Please specify other target database type."),
-	DATABASE_NOT_FOUND          ("Please specify one of existing dababase targets."),
+	DATABASE_NOT_FOUND          ("Please specify one of existing database targets."),
 	NOT_ENOUGH_MONEY            ("You don't have enough money."),
 	ACCOUNT_DOES_NOT_EXIST      ("Sorry, that account does not exist."),
 	YOUR_ACCOUNT_DOES_NOT_EXIST ("You don't have an account."),
@@ -43,14 +44,14 @@ public enum Phrases
 	NAME_TOO_LONG               ("Sorry that name is too long."),
 	ACCOUNT_CLEANED             ("All accounts with the default balance have been removed."),
 	TRY_COMMAND                 ("Try $1"),
-	PRIMARY_COLOR               (ChatColor.GOLD.toString()),
-	SECONDARY_COLOR             (ChatColor.GRAY.toString()),
-	TERTIARY_COLOR              (ChatColor.DARK_GRAY.toString()),
-	ARGUMENT_COLOR              (ChatColor.YELLOW.toString()),
+	PRIMARY_COLOR               ("<gold>"),
+	SECONDARY_COLOR             ("<gray>"),
+	TERTIARY_COLOR              ("<dark_gray>"),
+	ARGUMENT_COLOR              ("<yellow>"),
 	DEBUG_STATUS                ("Debugging is $1 now."),
 	COMMAND_BALANCE             ("Checks your balance", true),
 	COMMAND_SEND                ("Sends another player money", true),
-	COMMAND_TOP                 ("Checks the top 5 richest players", true),
+	COMMAND_TOP                 ("Checks the richest players", true),
 	COMMAND_HELP                ("Gives you help", true),
 	COMMAND_CREATE              ("Creates an account", true),
 	COMMAND_REMOVE              ("Removes an account", true),
@@ -62,6 +63,7 @@ public enum Phrases
 	COMMAND_RELOAD              ("Reloads the config", true),
 	COMMAND_MIGRATE             ("Migrates from default database into specified one", true),
 	;
+	private static final MiniMessage MINI = MiniMessage.miniMessage();
 	private static Fe plugin;
 	private final String defaultMessage;
 	private final boolean categorized;
@@ -99,7 +101,12 @@ public enum Phrases
 			name = name.replaceFirst("_", ".");
 		return name.toLowerCase();
 	}
-	public String parse(String... params)
+	/** Roher MiniMessage-String, z. B. "<gold>" - zum Zusammenbauen von Params. */
+	public String tag()
+	{
+		return message;
+	}
+	private String replaceParams(String... params)
 	{
 		String parsedMessage = getMessage();
 		if(params != null)
@@ -107,13 +114,22 @@ public enum Phrases
 				parsedMessage = parsedMessage.replace("$" + (i + 1), params[i]);
 		return parsedMessage;
 	}
+	public Component parse(String... params)
+	{
+		return MINI.deserialize(replaceParams(params));
+	}
 	public String parseWithoutSpaces(String... params)
 	{
-		return parse(params).replace(" ", "");
+		return replaceParams(params).replace(" ", "");
 	}
-	private String parseWithPrefix(String... params)
+	public String plain(String... params)
 	{
-		return plugin.getMessagePrefix().replace("$1", plugin.settings.getPrefix()) + parse(params);
+		return replaceParams(params);
+	}
+	public Component parseWithPrefix(String... params)
+	{
+		String prefix = plugin.getMessagePrefix().replace("$1", plugin.settings.getPrefix());
+		return MINI.deserialize(prefix + replaceParams(params));
 	}
 	public void send(CommandSender sender, String... params)
 	{
@@ -135,7 +151,7 @@ public enum Phrases
 			String phraseConfigName = phrase.getConfigName();
 			String phraseMessage = phrasesConfig.getString(phraseConfigName);
 			if(phraseMessage == null)
-				phraseMessage = phrase.parse();
+				phraseMessage = phrase.tag();
 			phrase.setMessage(phraseMessage);
 		}
 	}

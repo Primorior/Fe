@@ -4,6 +4,7 @@ import com.niccholaspage.Fe.API.Account;
 import com.niccholaspage.Fe.Fe;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.UUID;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -140,12 +141,11 @@ public class MySQLDB extends DatabaseSQL implements Runnable
 		setAccountsColumnUUID (config.getString("columns.accounts.uuid"));
 		try
 		{
-			Class.forName("com.mysql.jdbc.Driver");
 			return DriverManager.getConnection(
 				"jdbc:mysql://" + config.getString("connection.database"),
 				config.getString("connection.username"),
 				config.getString("connection.password"));
-		} catch(ClassNotFoundException | SQLException ex) {
+		} catch(SQLException ex) {
 			System.err.println(ex);
 			return null;
 		}
@@ -174,34 +174,20 @@ public class MySQLDB extends DatabaseSQL implements Runnable
 		return child;
 	}
 	@Override
-	protected String getSaveAccountQuery(Account account)
+	protected PreparedStatement getSaveStatement(Account account) throws SQLException
 	{
-		final String strName;
-		if(account.getName() != account.getNewName()) {
-			if(account.getNewName() == null) {
-				strName = "null";
-			} else {
-				strName = "'"+account.getNewName()+"'";
-			}
-		} else {
-			strName = account.getName();
-		}
-		if(account.getNewName() != account.getName()) {
-			account.setNewName(null);
-		}
-		final String strBlnc = String.valueOf(account.getMoney());
+		PreparedStatement ps;
 		if(account.getUUID() != null)
 		{
-			final String struuid = account.getUUID().toString();
-			return "INSERT INTO `" + tableAccounts + "` (`" + columnAccountsUser + "`, `" + columnAccountsUUID + "`, `" + columnAccountsMoney + "`) "
-				+ "VALUES (" + strName + ", '" + struuid + "', '" + strBlnc + "') ON DUPLICATE KEY UPDATE "
-				+ "`" + columnAccountsUser  + "` = VALUES(`" + columnAccountsUser  + "`), "
-				+ "`" + columnAccountsUUID  + "` = VALUES(`" + columnAccountsUUID  + "`), "
-				+ "`" + columnAccountsMoney + "` = VALUES(`" + columnAccountsMoney + "`);";
+			ps = connection.prepareStatement("INSERT INTO `" + tableAccounts + "` (`" + columnAccountsUser + "`, `" + columnAccountsUUID + "`, `" + columnAccountsMoney + "`) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE `" + columnAccountsUser + "` = VALUES(`" + columnAccountsUser + "`), `" + columnAccountsUUID + "` = VALUES(`" + columnAccountsUUID + "`), `" + columnAccountsMoney + "` = VALUES(`" + columnAccountsMoney + "`);");
+			ps.setString(1, account.getName());
+			ps.setString(2, account.getUUID().toString());
+			ps.setDouble(3, account.getMoney());
+		} else {
+			ps = connection.prepareStatement("INSERT INTO `" + tableAccounts + "` (`" + columnAccountsUser + "`, `" + columnAccountsMoney + "`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `" + columnAccountsUser + "` = VALUES(`" + columnAccountsUser + "`), `" + columnAccountsMoney + "` = VALUES(`" + columnAccountsMoney + "`);");
+			ps.setString(1, account.getName());
+			ps.setDouble(2, account.getMoney());
 		}
-		return "INSERT INTO `" + tableAccounts + "` (`" + columnAccountsUser + "`, `" + columnAccountsMoney + "`) "
-			+ "VALUES (" + strName + ", '" + strBlnc + "') ON DUPLICATE KEY UPDATE "
-			+ "`" + columnAccountsUser  + "` = VALUES(`" + columnAccountsUser  + "`), "
-			+ "`" + columnAccountsMoney + "` = VALUES(`" + columnAccountsMoney + "`);";
+		return ps;
 	}
 }

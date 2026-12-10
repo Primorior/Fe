@@ -5,6 +5,7 @@ import com.niccholaspage.Fe.Fe;
 import java.io.File;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import org.bukkit.configuration.ConfigurationSection;
 
@@ -41,17 +42,20 @@ public class SQLiteDB extends DatabaseSQL
 	{
 	}
 	@Override
-	protected String getSaveAccountQuery(Account account)
+	protected PreparedStatement getSaveStatement(Account account) throws SQLException
 	{
-		final String strName = account.getName();
-		final String strBlnc = String.valueOf(account.getMoney());
+		PreparedStatement ps;
 		if(account.getUUID() != null)
 		{
-			final String struuid = account.getUUID().toString();
-			return "INSERT OR REPLACE INTO `" + tableAccounts + "` (`" + columnAccountsUser + "`, `" + columnAccountsUUID + "`, `" + columnAccountsMoney + "`) "
-				+ "VALUES ('" + strName + "', '" + struuid + "', '" + strBlnc + "');";
+			ps = connection.prepareStatement("INSERT OR REPLACE INTO `" + tableAccounts + "` (`" + columnAccountsUser + "`, `" + columnAccountsUUID + "`, `" + columnAccountsMoney + "`) VALUES (?, ?, ?);");
+			ps.setString(1, account.getName());
+			ps.setString(2, account.getUUID().toString());
+			ps.setDouble(3, account.getMoney());
+		} else {
+			ps = connection.prepareStatement("INSERT OR REPLACE INTO `" + tableAccounts + "` (`" + columnAccountsUser + "`, `" + columnAccountsMoney + "`) VALUES (?, ?);");
+			ps.setString(1, account.getName());
+			ps.setDouble(2, account.getMoney());
 		}
-		return "INSERT OR REPLACE INTO `" + tableAccounts + "` (`" + columnAccountsUser + "`, `" + columnAccountsMoney + "`) "
-			+ "VALUES ('" + strName + "', '" + strBlnc + "');";
+		return ps;
 	}
 }

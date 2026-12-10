@@ -35,14 +35,15 @@ public class TopCommand extends SubCommand
 			Phrases.NO_ACCOUNTS_EXIST.sendWithPrefix(sender);
 			return true;
 		}
-		sender.sendMessage(plugin.getEqualMessage(Phrases.RICH.parse(), 10));
+		// alt: sender.sendMessage(plugin.getEqualMessage(Phrases.RICH.parse(), 10));
+		sender.sendMessage(plugin.mm(plugin.getEqualMessage(Phrases.RICH.plain(), 10)));
 		for(int i = 0; i < topAccounts.size(); i++)
 		{
 			Account account = topAccounts.get(i);
-			String two = Phrases.SECONDARY_COLOR.parse();
-			sender.sendMessage(two + (i + 1) + ". " + Phrases.PRIMARY_COLOR.parse() + account.getName() + two + " - " + plugin.api.format(account));
+			String two = Phrases.SECONDARY_COLOR.tag();
+			sender.sendMessage(plugin.mm(two + (i + 1) + ". " + Phrases.PRIMARY_COLOR.tag() + account.getName() + two + " - " + plugin.api.format(account)));
 		}
-		sender.sendMessage(plugin.getEndEqualMessage(28));
+		sender.sendMessage(plugin.mm(plugin.getEndEqualMessage(28)));
 		return true;
 	}
 }

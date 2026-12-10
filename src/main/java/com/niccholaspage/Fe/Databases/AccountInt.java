@@ -36,8 +36,10 @@ public class AccountInt implements Account
 	@Override
 	public void setName(String newname)
 	{
-		this.setNewName(newname);
-		database.onRenameAccount(this, this.getName(), this.getNewName());
+		final String oldName = this.name;
+		this.name = newname;
+		this.newName = null;
+		database.onRenameAccount(this, oldName, newname);
 		database.saveAccount(this);
 	}
 	@Override
@@ -81,7 +83,7 @@ public class AccountInt implements Account
 	@Override
 	public int compareTo(Account other)
 	{
-		return (int)(other.getMoney() - getMoney());
+		return Double.compare(other.getMoney(), getMoney());
 	}
 	public boolean isConnected()
 	{

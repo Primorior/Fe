@@ -1,7 +1,9 @@
-name:    ${project.bukkitpluginname}
+name:    "${project.bukkitpluginname}"
 main:    ${project.groupId}.${project.artifactId}.${project.name}
 version: ${project.version}
+api-version: '26.3'
 load:    startup
+author:  niccholaspage, Primorior
 
 commands:
   fe:
@@ -24,7 +26,7 @@ permissions:
     description: Allows you to send money to other players with the /fe send name amount command
     default: true
   fe.top:
-    description: Allows you to check the top 5 richest players with the /fe top command
+    description: Allows you to check the top richest players with the /fe top command
     default: true
   fe.?:
     description: Allows you to get help with the /fe help command

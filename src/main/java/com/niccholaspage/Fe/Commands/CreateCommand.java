@@ -31,7 +31,7 @@ public class CreateCommand extends SubCommand
 			return true;
 		}
 		Account account = plugin.api.createAccount(name);
-		Phrases.ACCOUNT_CREATED.sendWithPrefix(sender, Phrases.PRIMARY_COLOR.parse() + account.getName() + Phrases.SECONDARY_COLOR.parse());
+		Phrases.ACCOUNT_CREATED.sendWithPrefix(sender, Phrases.PRIMARY_COLOR.tag() + account.getName() + Phrases.SECONDARY_COLOR.tag());
 		return true;
 	}
 }
