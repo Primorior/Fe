@@ -95,7 +95,16 @@ public abstract class DatabaseGeneric implements Database
 			return existByUUID;
 		final Account existByName = accounts.get(name);
 		if(existByName != null)
+		{
+			// Alte Datenbanken fuehren Accounts noch ohne UUID - beim Login
+			// nachtraeglich verknuepfen und persistieren.
+			if(existByName instanceof AccountInt accountInt && accountInt.getUUID() == null)
+			{
+				accountInt.uuid = uuid;
+				saveAccount(accountInt);
+			}
 			return existByName;
+		}
 		final Account account = new AccountInt(plugin, this, name, uuid, plugin.api.getDefaultHoldings());
 		accounts.put(uuid.toString(), account);
 		if(name != null && !"".equals(name))

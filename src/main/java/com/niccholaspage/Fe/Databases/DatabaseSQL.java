@@ -135,8 +135,24 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 					ps.setDouble(1, account.getMoney());
 					ps.setString(2, uuid.toString());
 				}
-				return ps.executeUpdate();
+				if(ps.executeUpdate() > 0)
+					return 1;
 			}
+			// Zeile existiert evtl. nur unter dem Namen (alte Datenbank ohne
+			// UUIDs): die UUID nachtragen, statt eine zweite Zeile anzulegen.
+			if(account.getName() != null && !"".equals(account.getName()))
+			{
+				try(PreparedStatement ps = connection.prepareStatement(
+					"UPDATE `" + tableAccounts + "` SET `" + columnAccountsUUID + "` = ?, `" + columnAccountsMoney + "` = ? WHERE `" + columnAccountsUser + "` = ? AND `" + columnAccountsUUID + "` IS NULL;"))
+				{
+					ps.setString(1, uuid.toString());
+					ps.setDouble(2, account.getMoney());
+					ps.setString(3, account.getName());
+					if(ps.executeUpdate() > 0)
+						return 1;
+				}
+			}
+			return 0;
 		}
 		try(PreparedStatement ps = connection.prepareStatement(
 			"UPDATE `" + tableAccounts + "` SET `" + columnAccountsMoney + "` = ? WHERE `" + columnAccountsUser + "` = ?;"))
