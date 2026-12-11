@@ -11,6 +11,8 @@
 		<maven.compiler.release>25</maven.compiler.release>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.bukkitpluginname>Fe2</project.bukkitpluginname>
+		<paper.version>26.3.build.273-stable</paper.version>
+		<junit.version>5.10.2</junit.version>
 	</properties>
 
 	<repositories>
@@ -27,14 +29,11 @@
 	</repositories>
 
 	<dependencies>
-		<!-- Paper API 26.3
-		     TODO: Exakte Build-Nummer eintragen.
-		     Aktuelle Version nachschauen unter:
-		     https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/ -->
 		<dependency>
+			<!-- Aktuelle Versionen: https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/ -->
 			<groupId>io.papermc.paper</groupId>
 			<artifactId>paper-api</artifactId>
-			<version>26.3.build.273-stable</version>
+			<version>${paper.version}</version>
 			<scope>provided</scope>
 		</dependency>
 		<!-- Vault API -->
@@ -43,6 +42,13 @@
 			<artifactId>VaultAPI</artifactId>
 			<version>1.7</version>
 			<scope>provided</scope>
+		</dependency>
+		<!-- Tests -->
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<version>${junit.version}</version>
+			<scope>test</scope>
 		</dependency>
 	</dependencies>
 
@@ -70,15 +76,28 @@
 					<encoding>${project.build.sourceEncoding}</encoding>
 				</configuration>
 			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>3.2.5</version>
+			</plugin>
 		</plugins>
-		<!-- Resource-Filtering bleibt: die plugin.yml nutzt ${...}-Platzhalter,
-		     die Maven beim Build ersetzt -->
+		<!-- Resource-Filtering: die plugin.yml nutzt ${...}-Platzhalter,
+		     die Maven beim Build ersetzt. Die Sprachdateien in lang/ bleiben
+		     ungefiltert, damit ihre Inhalte unverändert in die Jar kommen. -->
 		<resources>
 			<resource>
 				<directory>src/main/resources</directory>
 				<filtering>true</filtering>
 				<includes>
 					<include>*.yml</include>
+				</includes>
+			</resource>
+			<resource>
+				<directory>src/main/resources</directory>
+				<filtering>false</filtering>
+				<includes>
+					<include>lang/*.yml</include>
 				</includes>
 			</resource>
 		</resources>

@@ -38,6 +38,7 @@ public class FeSettings
 						fe.getLogger().info("[Fe] Backup of config.yml saved into config.yml.v0-saved.");
 					}
 				} catch(IOException ex) {
+					fe.getLogger().warning("Could not back up old config.yml: " + ex.getMessage());
 				}
 				config.options().header(null);
 				migrate_v0_to_v1(config);
@@ -112,6 +113,15 @@ public class FeSettings
 	{
 		return fe.getConfig().getString("settings.database-type", "sqlite");
 	}
+	/**
+	 * Sprache der Nachrichten: Name einer YAML-Datei in plugins/Fe/lang/
+	 * (mitgeliefert: en, de; eigene Dateien dort ablegen, z. B. fr.yml,
+	 * dann settings.language: fr). phrases.yml überschreibt Einzeltexte.
+	 */
+	public String getLanguage()
+	{
+		return fe.getConfig().getString("settings.language", "en");
+	}
 	public ConfigurationSection getDatabaseSection(String name)
 	{
 		ConfigurationSection result = fe.getConfig().getConfigurationSection("settings." + name);
@@ -119,7 +129,7 @@ public class FeSettings
 			result = fe.getConfig().createSection("settings." + name);
 		return result;
 	}
-	private void migrate_v0_to_v1(FileConfiguration config)
+	static void migrate_v0_to_v1(FileConfiguration config)
 	{
 		config.set("internal.do-not-touch", null);
 		final double new_player_holdings = config.getDouble("holdings", 10.00);
@@ -154,7 +164,7 @@ public class FeSettings
 		config.set("cacheaccounts", null);
 		config.set("updatecheck", null);
 	}
-	private void mysql_v0_to_v1(ConfigurationSection mysql)
+	static void mysql_v0_to_v1(ConfigurationSection mysql)
 	{
 		final String url = new StringBuilder()
 			.append(mysql.getString("host", "localhost"))

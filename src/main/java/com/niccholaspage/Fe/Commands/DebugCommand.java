@@ -18,7 +18,7 @@ public class DebugCommand extends SubCommand
 	{
 		final boolean enable = !plugin.settings.debug();
 		plugin.settings.debug(enable);
-		Phrases.DEBUG_STATUS.sendWithPrefix(sender, enable ? "enabled" : "disabled");
+		Phrases.DEBUG_STATUS.sendWithPrefix(sender, enable ? Phrases.DEBUG_ENABLED.plain() : Phrases.DEBUG_DISABLED.plain());
 		return true;
 	}
 }

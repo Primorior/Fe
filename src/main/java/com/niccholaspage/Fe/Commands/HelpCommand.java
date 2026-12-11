@@ -14,7 +14,7 @@ public class HelpCommand extends SubCommand
 	private final FeCommands command;
 	public HelpCommand(Fe plugin, FeCommands command)
 	{
-		super(plugin, "help,?", "fe.?", "help", Phrases.COMMAND_HELP, CommandType.CONSOLE);
+		super(plugin, "help,?", "fe.help", "help", Phrases.COMMAND_HELP, CommandType.CONSOLE);
 		this.command = command;
 	}
 	@Override

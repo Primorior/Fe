@@ -34,6 +34,7 @@ public class SQLiteDB extends DatabaseSQL
 			return DriverManager.getConnection(
 				"jdbc:sqlite:" + new File(plugin.getDataFolder(), "database.db").getAbsolutePath());
 		} catch(ClassNotFoundException | SQLException e) {
+			plugin.getLogger().severe("Could not open SQLite database: " + e.getMessage());
 			return null;
 		}
 	}

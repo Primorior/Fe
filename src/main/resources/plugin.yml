@@ -28,7 +28,7 @@ permissions:
   fe.top:
     description: Allows you to check the top richest players with the /fe top command
     default: true
-  fe.?:
+  fe.help:
     description: Allows you to get help with the /fe help command
     default: true
   fe.create:
@@ -45,8 +45,6 @@ permissions:
     description: Allows you to clean all accounts with the default balance with the /fe clean command
   fe.reload:
     description: Allows you to reload the configuration with the /fe reload command
-  fe.notify:
-    description: Allows you to receive a notification when Fe is out of date
   fe.member:
     children:
       fe.balance: true
@@ -54,7 +52,6 @@ permissions:
       fe.send: true
       fe.top: true
       fe.help: true
-      fe.?: true
   fe.admin:
     children:
       fe.create: true
@@ -66,7 +63,6 @@ permissions:
       fe.debug: true
       fe.reload: true
       fe.migrate: true
-      fe.notify: true
   fe.*:
     children:
       fe.member: true

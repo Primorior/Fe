@@ -7,10 +7,14 @@ import java.text.DecimalFormatSymbols;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.ChatColor;
 
 public class FeAPI
 {
+	private static final MiniMessage MINI = MiniMessage.miniMessage();
+	private static final PlainTextComponentSerializer PLAIN_TEXT = PlainTextComponentSerializer.plainText();
 	private final Fe plugin;
 	public FeAPI(Fe plugin)
 	{
@@ -106,7 +110,7 @@ public class FeAPI
 	}
 	public String formatNoColor(double amount)
 	{
-		return ChatColor.stripColor(format(amount));
+		return PLAIN_TEXT.serialize(MINI.deserialize(format(amount)));
 	}
 	private String formatValue(double value)
 	{
@@ -138,14 +142,20 @@ public class FeAPI
 			return Phrases.SECONDARY_COLOR.tag() + getCurrencyPrefix() + Phrases.PRIMARY_COLOR.tag() + formatValue(amount) + Phrases.SECONDARY_COLOR.tag() + suffix;	}
 	public double getMoneyRounded(double amount)
 	{
-		DecimalFormat twoDForm = new DecimalFormat("#.##");
-		String formattedAmount = twoDForm.format(amount);
-		formattedAmount = formattedAmount.replace(",", ".");
-		return Double.valueOf(formattedAmount);
+		return roundMoney(amount);
+	}
+	/**
+	 * Rundet auf zwei Nachkommastellen. Fest verdrahtetes englisches Locale,
+	 * damit Dezimaltrenner nicht je nach Server-Locale brechen.
+	 */
+	public static double roundMoney(double amount)
+	{
+		DecimalFormat twoDForm = new DecimalFormat("#.##", DecimalFormatSymbols.getInstance(Locale.ENGLISH));
+		return Double.valueOf(twoDForm.format(amount));
 	}
 	public String formatNoColor(Account account)
 	{
-		return ChatColor.stripColor(format(account));
+		return PLAIN_TEXT.serialize(MINI.deserialize(format(account)));
 	}
 	public String format(Account account)
 	{

@@ -1,4 +1,12 @@
 settings:
+  # Sprache der Nachrichten.
+  # Name einer YAML-Datei in plugins/Fe/lang/ - mitgeliefert werden
+  # "en" (Englisch, Standard) und "de" (Deutsch).
+  # Eigene Sprachen: Datei dort ablegen (z. B. fr.yml) und "language: fr" setzen.
+  # Einzelne Texte lassen sich zusätzlich über phrases.yml überschreiben.
+  language: en
+  # Schreibt bei jedem API-Aufruf (Vault etc.) einen Stacktrace ins Log.
+  debug: false
   new-player-holdings: 10.00
   maximum-holdings: -1.0
   show-top: 10

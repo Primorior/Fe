@@ -19,9 +19,16 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 	protected String columnAccountsUser  = "name";
 	protected String columnAccountsUUID  = "uuid";
 	protected String columnAccountsMoney = "money";
-	protected Connection connection;
+	// volatile: der Ping-Task ersetzt die Connection aus einem anderen Thread.
+	protected volatile Connection connection;
 	protected abstract Connection getNewConnection();
 	protected abstract PreparedStatement getSaveStatement(Account account) throws SQLException;
+
+	/** Loggt einen SQL-Fehler mit Kontext (welche Operation fehlgeschlagen ist). */
+	protected void logSQLError(String context, SQLException ex)
+	{
+		plugin.getLogger().log(java.util.logging.Level.SEVERE, "SQL error while " + context + ": " + ex.getMessage(), ex);
+	}
 
 	public DatabaseSQL(Fe plugin, boolean supportsModification)
 	{
@@ -32,12 +39,15 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 			@Override
 			public void run()
 			{
-				try
+				synchronized(DatabaseSQL.this)
 				{
-					if(connection != null && !connection.isClosed())
-						connection.createStatement().execute("/* ping */ SELECT 1;");
-				} catch(SQLException e) {
-					connection = getNewConnection();
+					try
+					{
+						if(connection != null && !connection.isClosed())
+							connection.createStatement().execute("/* ping */ SELECT 1;");
+					} catch(SQLException e) {
+						connection = getNewConnection();
+					}
 				}
 			}
 		}, pingDelay, pingDelay);
@@ -48,18 +58,18 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 		return checkConnection();
 	}
 	@Override
-	public void close()
+	public synchronized void close()
 	{
 		try
 		{
 			if(connection != null)
 				connection.close();
 		} catch(SQLException ex) {
-			System.err.println(ex);
+			logSQLError("closing the connection", ex);
 		}
 	}
 	@Override
-	public List<Account> loadAccounts()
+	public synchronized List<Account> loadAccounts()
 	{
 		checkConnection();
 		try(ResultSet set = connection.createStatement().executeQuery("SELECT * FROM `" + tableAccounts + "`;"))
@@ -67,7 +77,7 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 			while(set.next())
 				fromResultSet(set);
 		} catch(SQLException ex) {
-			System.err.println(ex);
+			logSQLError("loading accounts", ex);
 		}
 		return new ArrayList<>(accounts.values());
 	}
@@ -85,18 +95,18 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 		return account;
 	}
 	@Override
-	public void saveAccount(Account account)
+	public synchronized void saveAccount(Account account)
 	{
 		checkConnection();
 		try(PreparedStatement ps = getSaveStatement(account))
 		{
 			ps.executeUpdate();
 		} catch(SQLException ex) {
-			System.err.println(ex);
+			logSQLError("saving account " + describeAccount(account), ex);
 		}
 	}
 	@Override
-	public void reloadAccount(Account account)
+	public synchronized void reloadAccount(Account account)
 	{
 		checkConnection();
 		final UUID uuid = account.getUUID();
@@ -126,11 +136,11 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 				}
 			}
 		} catch(SQLException ex) {
-			System.err.println(ex);
+			logSQLError("reloading account " + describeAccount(account), ex);
 		}
 	}
 	@Override
-	public void removeAccount(Account account)
+	public synchronized void removeAccount(Account account)
 	{
 		super.removeAccount(account);
 		checkConnection();
@@ -146,32 +156,50 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 				ps.setString(1, account.getName());
 			ps.executeUpdate();
 		} catch(SQLException ex) {
-			System.err.println(ex);
+			logSQLError("removing account " + describeAccount(account), ex);
 		}
 	}
 	@Override
-	public void cleanAccountsWithDefaultHoldings()
+	public synchronized void cleanAccountsWithDefaultHoldings()
 	{
 		checkConnection();
+		final double defaultHoldings = plugin.api.getDefaultHoldings();
 		final String query = "DELETE FROM `" + tableAccounts + "` WHERE `" + columnAccountsMoney + "` = ?;";
 		try(PreparedStatement ps = connection.prepareStatement(query))
 		{
-			ps.setDouble(1, plugin.api.getDefaultHoldings());
+			ps.setDouble(1, defaultHoldings);
 			ps.executeUpdate();
 		} catch(SQLException ex) {
-			System.err.println(ex);
+			logSQLError("cleaning accounts with default holdings", ex);
+			return;
 		}
+		// Auch den In-Memory-Cache leeren, sonst schreibt ein folgendes
+		// saveAccount() die gerade gelöschten Zeilen wieder zurück.
+		purgeCachedAccountsWithMoney(defaultHoldings);
 	}
 	@Override
-	public void removeAllAccounts()
+	public synchronized void removeAllAccounts()
 	{
 		checkConnection();
 		try
 		{
 			query("DELETE FROM `" + tableAccounts + "`;");
+			accounts.clear();
 		} catch(SQLException ex) {
-			System.err.println(ex);
+			logSQLError("removing all accounts", ex);
 		}
+	}
+
+	/** Entfernt alle gecachten Accounts mit dem gegebenen Guthaben aus dem Cache. */
+	protected void purgeCachedAccountsWithMoney(double money)
+	{
+		accounts.values().removeIf(account -> Double.compare(account.getMoney(), money) == 0);
+	}
+
+	private String describeAccount(Account account)
+	{
+		final String name = account.getName();
+		return name != null ? "'" + name + "'" : (account.getUUID() != null ? account.getUUID().toString() : "<unknown>");
 	}
 
 	protected void setAccountTable(String accountsName)
@@ -221,7 +249,7 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 						query("ALTER TABLE `" + tableAccounts + "` ADD COLUMN `id` INT UNSIGNED NOT NULL AUTO_INCREMENT FIRST, ADD PRIMARY KEY (`id`), ADD UNIQUE INDEX `id_UNIQUE` (`id` ASC);");
 					} catch(SQLException ex) {
 						if(!ex.getMessage().contains("already exists"))
-							System.err.println(ex);
+							logSQLError("schema check/migration", ex);
 					}
 					// Add UNIQUE KEY for UUID
 					try
@@ -229,7 +257,7 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 						query("ALTER TABLE `" + tableAccounts + "` ADD UNIQUE INDEX `uuid_UNIQUE` (`" + columnAccountsUUID + "` ASC);");
 					} catch(SQLException ex) {
 						if(!ex.getMessage().contains("already exists"))
-							System.err.println(ex);
+							logSQLError("schema check/migration", ex);
 					}
 					// Add UNIQUE KEY for nickname
 					try
@@ -237,7 +265,7 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 						query("ALTER TABLE `" + tableAccounts + "` ADD UNIQUE INDEX `name_UNIQUE` (`" + columnAccountsUser + "` ASC);");
 					} catch(SQLException ex) {
 						if(!ex.getMessage().contains("already exists"))
-							System.err.println(ex);
+							logSQLError("schema check/migration", ex);
 					}
 				}
 				if(newDatabase)
@@ -254,7 +282,7 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 						{
 							query("ALTER TABLE `" + tableAccounts + "` ADD `" + columnAccountsUUID + "` CHAR(36);");
 						} catch(SQLException ex) {
-							System.err.println(ex);
+							logSQLError("schema check/migration", ex);
 						}
 						setVersion(1);
 					}
@@ -262,7 +290,7 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 					setVersion(1);
 			}
 		} catch(SQLException ex) {
-			System.err.println(ex);
+			logSQLError("schema check/migration", ex);
 			return false;
 		}
 		return true;
@@ -281,7 +309,7 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 				version = set.getInt("version");
 			return version;
 		} catch(SQLException ex) {
-			System.err.println(ex);
+			logSQLError("schema check/migration", ex);
 			return version;
 		}
 	}
@@ -297,7 +325,7 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 				ps.executeUpdate();
 			}
 		} catch(SQLException ex) {
-			System.err.println(ex);
+			logSQLError("schema check/migration", ex);
 		}
 	}
 }

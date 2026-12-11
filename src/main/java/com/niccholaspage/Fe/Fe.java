@@ -34,7 +34,11 @@ public class Fe extends JavaPlugin
 	@Override
 	public void onEnable()
 	{
+		// Bei einem Reload (/fe reload) wird onEnable erneut durchlaufen:
+		// alte Instanzen verwerfen, damit sich keine toten Datenbanken im Set sammeln.
+		databases.clear();
 		settings.onEnable();
+		saveLangFiles();
 		Phrases.setupPhrases(new File(getDataFolder(), "phrases.yml"));
 		databases.add(new MySQLDB(this));
 		databases.add(new SQLiteDB(this));
@@ -91,8 +95,18 @@ public class Fe extends JavaPlugin
 	public void onDisable()
 	{
 		getServer().getScheduler().cancelTasks(this);
-		getDB().close();
+		// Alle bekannten Datenbanken schließen, nicht nur die aktive,
+		// damit bei einem Reload keine Connection/Threads zurückbleiben.
+		for(Database db : databases)
+			db.close();
 		getServer().getServicesManager().unregisterAll(this);
+	}
+	/** Extrahiert die mitgelieferten Sprachdateien nach plugins/Fe/lang/, damit sie editierbar sind. */
+	private void saveLangFiles()
+	{
+		for(String lang : new String[] {"en", "de"})
+			if(!new File(getDataFolder(), "lang/" + lang + ".yml").isFile())
+				saveResource("lang/" + lang + ".yml", false);
 	}
 	public FeAPI getAPI()
 	{

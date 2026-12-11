@@ -1,6 +1,9 @@
 package com.niccholaspage.Fe;
 
 import java.io.File;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.command.CommandSender;
@@ -18,9 +21,6 @@ public enum Phrases
 	HELP                        ("Fe Help"),
 	HELP_ARGUMENTS              ("$1 Required, $2 Optional"),
 	RICH                        ("Rich List"),
-	STARTING_UUID_CONVERSION    ("Starting UUID conversion."),
-	UUID_CONVERSION_FAILED      ("UUID conversion failed, disabling Fe!"),
-	UUID_CONVERSION_SUCCEEDED   ("UUID conversion has succeeded!"),
 	CONFIG_RELOADED             ("The config has been reloaded."),
 	DATABASE_MIGRATED           ("Database has been migrated."),
 	DATABASE_THE_SAME           ("Please specify other target database type."),
@@ -39,11 +39,12 @@ public enum Phrases
 	PLAYER_GRANTED_MONEY        ("$2 granted you $1."),
 	PLAYER_DEDUCT_MONEY         ("You've deducted $1 from $2."),
 	PLAYER_DEDUCTED_MONEY       ("$2 deducted $1 from your account."),
-	ACCOUNT_CREATED_GRANT       ("Created an account for $1 and granted it $2"),
 	NO_ACCOUNTS_EXIST           ("No accounts exist."),
 	NAME_TOO_LONG               ("Sorry that name is too long."),
 	ACCOUNT_CLEANED             ("All accounts with the default balance have been removed."),
 	TRY_COMMAND                 ("Try $1"),
+	DEBUG_ENABLED               ("enabled"),
+	DEBUG_DISABLED              ("disabled"),
 	PRIMARY_COLOR               ("<gold>"),
 	SECONDARY_COLOR             ("<gray>"),
 	TERTIARY_COLOR              ("<dark_gray>"),
@@ -118,10 +119,6 @@ public enum Phrases
 	{
 		return MINI.deserialize(replaceParams(params));
 	}
-	public String parseWithoutSpaces(String... params)
-	{
-		return replaceParams(params).replace(" ", "");
-	}
 	public String plain(String... params)
 	{
 		return replaceParams(params);
@@ -139,20 +136,50 @@ public enum Phrases
 	{
 		sender.sendMessage(parseWithPrefix(params));
 	}
+	/**
+	 * Lädt die Sprachtexte in dieser Reihenfolge (später überschreibt früher):
+	 * eingebaute Defaults → Sprachdatei (config: settings.language, Datei aus
+	 * plugins/Fe/lang/ oder aus der Jar) → phrases.yml als Einzel-Override.
+	 */
 	public static void setupPhrases(File phrasesFile)
 	{
 		for(Phrases phrase : Phrases.values())
 			phrase.reset();
-		if(!phrasesFile.exists())
+		final String language = plugin.settings.getLanguage();
+		applyPhraseFile(loadLanguageFile(language));
+		if(phrasesFile.exists())
+		{
+			YamlConfiguration phrasesConfig = YamlConfiguration.loadConfiguration(phrasesFile);
+			applyPhraseFile(phrasesConfig);
+		}
+	}
+	private static YamlConfiguration loadLanguageFile(String language)
+	{
+		// Eigene/bearbeitete Datei im Plugin-Ordner hat Vorrang vor der Jar.
+		final File userFile = new File(plugin.getDataFolder(), "lang/" + language + ".yml");
+		if(userFile.isFile())
+			return YamlConfiguration.loadConfiguration(userFile);
+		final InputStream resource = plugin.getResource("lang/" + language + ".yml");
+		if(resource != null)
+			return YamlConfiguration.loadConfiguration(new InputStreamReader(resource, StandardCharsets.UTF_8));
+		if(!"en".equalsIgnoreCase(language))
+		{
+			plugin.getLogger().warning("Language file 'lang/" + language + ".yml' was not found (neither in plugins/Fe/lang/ nor in the jar). Falling back to English.");
+			final InputStream english = plugin.getResource("lang/en.yml");
+			if(english != null)
+				return YamlConfiguration.loadConfiguration(new InputStreamReader(english, StandardCharsets.UTF_8));
+		}
+		return null;
+	}
+	private static void applyPhraseFile(YamlConfiguration config)
+	{
+		if(config == null)
 			return;
-		YamlConfiguration phrasesConfig = YamlConfiguration.loadConfiguration(phrasesFile);
 		for(Phrases phrase : Phrases.values())
 		{
-			String phraseConfigName = phrase.getConfigName();
-			String phraseMessage = phrasesConfig.getString(phraseConfigName);
-			if(phraseMessage == null)
-				phraseMessage = phrase.tag();
-			phrase.setMessage(phraseMessage);
+			String phraseMessage = config.getString(phrase.getConfigName());
+			if(phraseMessage != null)
+				phrase.setMessage(phraseMessage);
 		}
 	}
 }

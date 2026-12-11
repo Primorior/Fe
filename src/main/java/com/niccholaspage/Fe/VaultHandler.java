@@ -17,11 +17,13 @@ import org.bukkit.plugin.Plugin;
 
 public class VaultHandler implements Economy, Listener
 {
-	private final String name = "Fe";
+	private final String name;
 	private Fe plugin;
 	public VaultHandler(Fe plugin)
 	{
 		this.plugin = plugin;
+		// Der Plugin-Name aus der plugin.yml (hier "Fe2"), nicht der Projektname.
+		this.name = plugin.getName();
 		plugin.getServer().getPluginManager().registerEvents((Listener)this, plugin);
 		plugin.log("Vault support enabled.");
 	}
@@ -288,7 +290,7 @@ public class VaultHandler implements Economy, Listener
 	{
 		if(plugin == null)
 		{
-			final Plugin fe = Bukkit.getServer().getPluginManager().getPlugin("Fe");
+			final Plugin fe = Bukkit.getServer().getPluginManager().getPlugin(name);
 			if(fe != null && fe.isEnabled())
 			{
 				plugin = (Fe)fe;
@@ -299,10 +301,10 @@ public class VaultHandler implements Economy, Listener
 	@EventHandler(priority = EventPriority.MONITOR)
 	public void onPluginDisable(PluginDisableEvent event)
 	{
-		if(plugin != null && event.getPlugin().getDescription().getName().equals(name))
+		if(plugin != null && event.getPlugin().getName().equals(name))
 		{
 			plugin = null;
-			Bukkit.getLogger().info("[Fe] Vault support disabled.");
+			Bukkit.getLogger().info("[" + name + "] Vault support disabled.");
 		}
 	}
 }

@@ -35,7 +35,8 @@ public class MySQLDB extends DatabaseSQL implements Runnable
 		maximumConsistency = getConfigSection().getBoolean("maximum-consistency", true);
 		if(super.initialize())
 		{
-			dispatcher = new Thread(this);
+			dispatcher = new Thread(this, "Fe-MySQL-Dispatcher");
+			dispatcher.setDaemon(true);
 			dispatcher.start();
 			return true;
 		}
@@ -146,7 +147,7 @@ public class MySQLDB extends DatabaseSQL implements Runnable
 				config.getString("connection.username"),
 				config.getString("connection.password"));
 		} catch(SQLException ex) {
-			System.err.println(ex);
+			logSQLError("connecting to MySQL", ex);
 			return null;
 		}
 	}
