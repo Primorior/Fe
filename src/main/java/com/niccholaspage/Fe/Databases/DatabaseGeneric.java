@@ -71,7 +71,9 @@ public abstract class DatabaseGeneric implements Database
 			return exist;
 		final AccountInt account = new AccountInt(plugin, this, null, uuid, plugin.api.getDefaultHoldings());
 		accounts.put(uuid.toString(), account);
-		saveAccount(account);
+		// Kein saveAccount() hier: ohne Namen verletzt der INSERT die
+		// NOT-NULL-Bedingung der name-Spalte. Gespeichert wird über
+		// setName(), sobald der Account einen Namen bekommt.
 		return account;
 	}
 	@Override

@@ -40,7 +40,10 @@ public class AccountInt implements Account
 		this.name = newname;
 		this.newName = null;
 		database.onRenameAccount(this, oldName, newname);
-		database.saveAccount(this);
+		// Ohne Namen würde der INSERT die NOT-NULL-Bedingung der
+		// name-Spalte verletzen - also nur mit Namen persistieren.
+		if(newname != null)
+			database.saveAccount(this);
 	}
 	@Override
 	public double getMoney()

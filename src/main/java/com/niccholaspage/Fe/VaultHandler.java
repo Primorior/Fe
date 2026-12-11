@@ -215,9 +215,11 @@ public class VaultHandler implements Economy, Listener
 	public boolean createPlayerAccount(OfflinePlayer offlinePlayer)
 	{
 		plugin.api.printDebugStackTrace();
+		// setName() persistiert selbst; Offline-Spieler ohne bekannten
+		// Namen (nie beigetreten) bleiben bis zum ersten Login im Cache.
 		Account account = plugin.getDB().createAccount(offlinePlayer.getUniqueId());
-		account.setName(offlinePlayer.getName());
-		plugin.getDB().saveAccount(account);
+		if(offlinePlayer.getName() != null)
+			account.setName(offlinePlayer.getName());
 		return true;
 	}
 	@Override
