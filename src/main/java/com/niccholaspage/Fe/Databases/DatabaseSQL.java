@@ -30,6 +30,16 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 		plugin.getLogger().log(java.util.logging.Level.SEVERE, "SQL error while " + context + ": " + ex.getMessage(), ex);
 	}
 
+	/** Schema-Fehler, die bedeuten, dass das Ziel schon existiert - also kein echter Fehler. */
+	private static boolean isBenignSchemaError(SQLException ex)
+	{
+		final String message = ex.getMessage();
+		if(message == null)
+			return false;
+		final String lower = message.toLowerCase();
+		return lower.contains("already exists") || lower.contains("duplicate column name");
+	}
+
 	public DatabaseSQL(Fe plugin, boolean supportsModification)
 	{
 		super(plugin);
@@ -317,7 +327,7 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 					{
 						query("ALTER TABLE `" + tableAccounts + "` ADD COLUMN `id` INT UNSIGNED NOT NULL AUTO_INCREMENT FIRST, ADD PRIMARY KEY (`id`), ADD UNIQUE INDEX `id_UNIQUE` (`id` ASC);");
 					} catch(SQLException ex) {
-						if(!ex.getMessage().contains("already exists"))
+						if(!isBenignSchemaError(ex))
 							logSQLError("schema check/migration", ex);
 					}
 					// Add UNIQUE KEY for UUID
@@ -325,7 +335,7 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 					{
 						query("ALTER TABLE `" + tableAccounts + "` ADD UNIQUE INDEX `uuid_UNIQUE` (`" + columnAccountsUUID + "` ASC);");
 					} catch(SQLException ex) {
-						if(!ex.getMessage().contains("already exists"))
+						if(!isBenignSchemaError(ex))
 							logSQLError("schema check/migration", ex);
 					}
 					// Add UNIQUE KEY for nickname
@@ -333,7 +343,7 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 					{
 						query("ALTER TABLE `" + tableAccounts + "` ADD UNIQUE INDEX `name_UNIQUE` (`" + columnAccountsUser + "` ASC);");
 					} catch(SQLException ex) {
-						if(!ex.getMessage().contains("already exists"))
+						if(!isBenignSchemaError(ex))
 							logSQLError("schema check/migration", ex);
 					}
 				}
@@ -351,7 +361,10 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 						{
 							query("ALTER TABLE `" + tableAccounts + "` ADD `" + columnAccountsUUID + "` CHAR(36);");
 						} catch(SQLException ex) {
-							logSQLError("schema check/migration", ex);
+							// "duplicate column name": alte Datenbanken haben die
+							// Spalte schon, nur der Versionseintrag fehlte - unkritisch.
+							if(!isBenignSchemaError(ex))
+								logSQLError("schema check/migration", ex);
 						}
 						setVersion(1);
 					}
