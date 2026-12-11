@@ -33,3 +33,6 @@ dependency-reduced-pom.xml
 *.ipr
 *.iws
 .idea/
+
+# VS Code
+.vscode/
