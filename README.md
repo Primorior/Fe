@@ -2,7 +2,8 @@
 
 Fork of [Fe by niccholaspage](https://github.com/niccholaspage/Fe), updated for
 **Paper 26.3** (Java 25) with Adventure/MiniMessage instead of the deprecated
-`ChatColor` API.
+`ChatColor` API. Runs on **Spigot too**: Adventure is bundled (shaded) into the
+jar, and all chat output is sent as legacy strings.
 
 ## Building
 
@@ -53,6 +54,9 @@ If Vault is installed, Fe registers itself as economy provider automatically.
 
 - Updated to Paper 26.3 API / Java 25; chat output migrated to
   Adventure/MiniMessage (`ChatColor` removed)
+- Spigot support: Adventure 5.x is shaded into the jar under a relocated
+  package (`com.niccholaspage.Fe.libs.kyori`), components are sent as
+  legacy strings so no Paper-only API is required at runtime
 - Language system (`settings.language` + `lang/*.yml`)
 - Autoclean now also clears the in-memory account cache
 - `/fe reload` no longer leaves stale database instances behind

@@ -20,10 +20,10 @@ public class HelpCommand extends SubCommand
 	@Override
 	public boolean onCommand(CommandSender sender, Command cmd, String commandLabel, String[] args)
 	{
-		sender.sendMessage(plugin.mm(plugin.getEqualMessage(Phrases.HELP.plain(), 10)));
+		plugin.send(sender, plugin.mm(plugin.getEqualMessage(Phrases.HELP.plain(), 10)));
 		String operatorColor = Phrases.TERTIARY_COLOR.tag();
 		String textColor = Phrases.SECONDARY_COLOR.tag();
-		sender.sendMessage(plugin.mm(textColor + Phrases.HELP_ARGUMENTS.plain(operatorColor + "[]" + textColor, operatorColor + "()" + textColor)));
+		plugin.send(sender, plugin.mm(textColor + Phrases.HELP_ARGUMENTS.plain(operatorColor + "[]" + textColor, operatorColor + "()" + textColor)));
 		for(SubCommand subcmd : this.command.getCommands())
 		{
 			if(subcmd.getName().equalsIgnoreCase(getName()))
@@ -32,9 +32,9 @@ public class HelpCommand extends SubCommand
 				continue;
 			if(!(sender instanceof Player) && subcmd.getCommandType() == CommandType.PLAYER)
 				continue;
-			sender.sendMessage(plugin.mm(this.command.parse(commandLabel, subcmd) + textColor + " - " + subcmd.getDescription().plain()));
+			plugin.send(sender, plugin.mm(this.command.parse(commandLabel, subcmd) + textColor + " - " + subcmd.getDescription().plain()));
 		}
-		sender.sendMessage(plugin.mm(plugin.getEndEqualMessage(27)));
+		plugin.send(sender, plugin.mm(plugin.getEndEqualMessage(27)));
 		return true;
 	}
 }

@@ -130,11 +130,11 @@ public enum Phrases
 	}
 	public void send(CommandSender sender, String... params)
 	{
-		sender.sendMessage(parse(params));
+		plugin.send(sender, parse(params));
 	}
 	public void sendWithPrefix(CommandSender sender, String... params)
 	{
-		sender.sendMessage(parseWithPrefix(params));
+		plugin.send(sender, parseWithPrefix(params));
 	}
 	/**
 	 * Lädt die Sprachtexte in dieser Reihenfolge (später überschreibt früher):

@@ -36,14 +36,14 @@ public class TopCommand extends SubCommand
 			return true;
 		}
 		// alt: sender.sendMessage(plugin.getEqualMessage(Phrases.RICH.parse(), 10));
-		sender.sendMessage(plugin.mm(plugin.getEqualMessage(Phrases.RICH.plain(), 10)));
+		plugin.send(sender, plugin.mm(plugin.getEqualMessage(Phrases.RICH.plain(), 10)));
 		for(int i = 0; i < topAccounts.size(); i++)
 		{
 			Account account = topAccounts.get(i);
 			String two = Phrases.SECONDARY_COLOR.tag();
-			sender.sendMessage(plugin.mm(two + (i + 1) + ". " + Phrases.PRIMARY_COLOR.tag() + account.getName() + two + " - " + plugin.api.format(account)));
+			plugin.send(sender, plugin.mm(two + (i + 1) + ". " + Phrases.PRIMARY_COLOR.tag() + account.getName() + two + " - " + plugin.api.format(account)));
 		}
-		sender.sendMessage(plugin.mm(plugin.getEndEqualMessage(28)));
+		plugin.send(sender, plugin.mm(plugin.getEndEqualMessage(28)));
 		return true;
 	}
 }

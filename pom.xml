@@ -12,6 +12,7 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.bukkitpluginname>Fe2</project.bukkitpluginname>
 		<paper.version>26.3.build.273-stable</paper.version>
+		<adventure.version>5.2.0</adventure.version>
 		<junit.version>5.10.2</junit.version>
 	</properties>
 
@@ -42,6 +43,29 @@
 			<artifactId>VaultAPI</artifactId>
 			<version>1.7</version>
 			<scope>provided</scope>
+		</dependency>
+		<!-- Adventure/MiniMessage: wird in die Jar geshadet (relocated),
+		     damit das Plugin auch ohne Paper läuft (z. B. Spigot),
+		     der Paper-Server seine eigene Version aber behält. -->
+		<dependency>
+			<groupId>net.kyori</groupId>
+			<artifactId>adventure-api</artifactId>
+			<version>${adventure.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>net.kyori</groupId>
+			<artifactId>adventure-text-minimessage</artifactId>
+			<version>${adventure.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>net.kyori</groupId>
+			<artifactId>adventure-text-serializer-plain</artifactId>
+			<version>${adventure.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>net.kyori</groupId>
+			<artifactId>adventure-text-serializer-legacy</artifactId>
+			<version>${adventure.version}</version>
 		</dependency>
 		<!-- Tests -->
 		<dependency>
@@ -80,6 +104,41 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<version>3.2.5</version>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-shade-plugin</artifactId>
+				<version>3.6.2</version>
+				<executions>
+					<execution>
+						<phase>package</phase>
+						<goals>
+							<goal>shade</goal>
+						</goals>
+						<configuration>
+							<!-- Adventure unter eigenem Paketpfad einbetten, damit es
+							     weder mit Paper mitgelieferten Klassen kollidiert noch
+							     mit anderen Plugins, die Adventure mitbringen. -->
+							<relocations>
+								<relocation>
+									<pattern>net.kyori</pattern>
+									<shadedPattern>com.niccholaspage.Fe.libs.kyori</shadedPattern>
+								</relocation>
+							</relocations>
+							<filters>
+								<filter>
+									<artifact>*:*</artifact>
+									<excludes>
+										<exclude>META-INF/*.SF</exclude>
+										<exclude>META-INF/*.DSA</exclude>
+										<exclude>META-INF/*.RSA</exclude>
+										<exclude>module-info.class</exclude>
+									</excludes>
+								</filter>
+							</filters>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 		</plugins>
 		<!-- Resource-Filtering: die plugin.yml nutzt ${...}-Platzhalter,

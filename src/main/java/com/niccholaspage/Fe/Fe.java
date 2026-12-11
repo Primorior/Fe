@@ -10,8 +10,10 @@ import java.util.HashSet;
 import java.util.Set;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.milkbowl.vault.economy.Economy;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -19,6 +21,9 @@ import org.bukkit.plugin.java.JavaPlugin;
 public class Fe extends JavaPlugin
 {
 	private static final MiniMessage MINI = MiniMessage.miniMessage();
+	// Legacy-Serialisierung statt sendMessage(Component): die Component-Überladung
+	// gibt es nur auf Paper - so funktioniert das Plugin auch auf Spigot.
+	private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacySection();
 	public  final FeAPI api = new FeAPI(this);
 	public  final FeSettings settings = new FeSettings(this);
 	private final FeListener listener = new FeListener(this);
@@ -131,6 +136,11 @@ public class Fe extends JavaPlugin
 	public void log(Component component)
 	{
 		getLogger().info(PlainTextComponentSerializer.plainText().serialize(component));
+	}
+	/** Sendet eine Komponente plattformunabhängig (als Legacy-String mit §-Farbcodes). */
+	public void send(CommandSender sender, Component component)
+	{
+		sender.sendMessage(LEGACY.serialize(component));
 	}
 	public void log(Phrases phrase, String... args)
 	{
