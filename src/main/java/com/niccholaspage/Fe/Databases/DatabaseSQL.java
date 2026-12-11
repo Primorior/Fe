@@ -98,11 +98,52 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 	public synchronized void saveAccount(Account account)
 	{
 		checkConnection();
-		try(PreparedStatement ps = getSaveStatement(account))
+		try
 		{
-			ps.executeUpdate();
+			// Erst UPDATE auf die existierende Zeile. Die SQLite-Tabelle hat
+			// keinen Unique-Index - ein blindes INSERT (auch OR REPLACE)
+			// haette immer neue Zeilen angehaeuft, und reloadAccount haette
+			// spaeter wieder den aeltesten Stand gelesen.
+			if(updateAccountRow(account) > 0)
+				return;
+			try(PreparedStatement ps = getSaveStatement(account))
+			{
+				ps.executeUpdate();
+			}
 		} catch(SQLException ex) {
 			logSQLError("saving account " + describeAccount(account), ex);
+		}
+	}
+	/** Aktualisiert eine existierende Zeile; liefert die Anzahl betroffener Zeilen. */
+	private int updateAccountRow(Account account) throws SQLException
+	{
+		final UUID uuid = account.getUUID();
+		if(uuid != null)
+		{
+			// name nur mitschreiben, wenn vorhanden (NOT-NULL-Bedingung)
+			final String sql = account.getName() != null
+				? "UPDATE `" + tableAccounts + "` SET `" + columnAccountsUser + "` = ?, `" + columnAccountsMoney + "` = ? WHERE `" + columnAccountsUUID + "` = ?;"
+				: "UPDATE `" + tableAccounts + "` SET `" + columnAccountsMoney + "` = ? WHERE `" + columnAccountsUUID + "` = ?;";
+			try(PreparedStatement ps = connection.prepareStatement(sql))
+			{
+				if(account.getName() != null)
+				{
+					ps.setString(1, account.getName());
+					ps.setDouble(2, account.getMoney());
+					ps.setString(3, uuid.toString());
+				} else {
+					ps.setDouble(1, account.getMoney());
+					ps.setString(2, uuid.toString());
+				}
+				return ps.executeUpdate();
+			}
+		}
+		try(PreparedStatement ps = connection.prepareStatement(
+			"UPDATE `" + tableAccounts + "` SET `" + columnAccountsMoney + "` = ? WHERE `" + columnAccountsUser + "` = ?;"))
+		{
+			ps.setDouble(1, account.getMoney());
+			ps.setString(2, account.getName());
+			return ps.executeUpdate();
 		}
 	}
 	@Override
@@ -110,9 +151,12 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 	{
 		checkConnection();
 		final UUID uuid = account.getUUID();
-		final String query = uuid != null
-			? "SELECT * FROM `" + tableAccounts + "` WHERE `" + columnAccountsUUID + "` = ?;"
-			: "SELECT * FROM `" + tableAccounts + "` WHERE `" + columnAccountsUser + "` = ?;";
+		// Bei SQLite (kein Unique-Index, historische Duplikate moeglich) den
+		// neuesten Datensatz lesen, nicht den aeltesten.
+		final String query = (uuid != null
+			? "SELECT * FROM `" + tableAccounts + "` WHERE `" + columnAccountsUUID + "` = ?"
+			: "SELECT * FROM `" + tableAccounts + "` WHERE `" + columnAccountsUser + "` = ?")
+			+ (supportsModification ? ";" : " ORDER BY `rowid` DESC LIMIT 1;");
 		try(PreparedStatement ps = connection.prepareStatement(query))
 		{
 			if(uuid != null)
@@ -241,6 +285,15 @@ public abstract class DatabaseSQL extends DatabaseGeneric
 				}
 				query("CREATE TABLE IF NOT EXISTS `" + tableAccounts + "` (`" + columnAccountsUser + "` VARCHAR(16) NOT NULL, `" + columnAccountsUUID + "` CHAR(36), `" + columnAccountsMoney + "` DOUBLE NOT NULL);");
 				query("CREATE TABLE IF NOT EXISTS `" + tableVersion  + "` (`version` INT NOT NULL);");
+				if(!supportsModification)
+				{
+					// Historische Duplikate aufraeumen: durch INSERT OR REPLACE
+					// ohne Unique-Index war pro Spieler mehrere Zeilen entstanden.
+					// Behalte die neueste Zeile (hoechste rowid) pro Spieler.
+					query("DELETE FROM `" + tableAccounts + "` WHERE `rowid` NOT IN ("
+						+ "SELECT MAX(`rowid`) FROM `" + tableAccounts + "`"
+						+ " GROUP BY COALESCE(NULLIF(`" + columnAccountsUUID + "`, ''), `" + columnAccountsUser + "`));");
+				}
 				if(supportsModification)
 				{
 					// Add `id` column
